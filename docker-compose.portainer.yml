@@ -1,0 +1,166 @@
+###############################################################################
+# Audivo – Portainer stack (prebuilt GHCR images)
+#
+# First release: IMAGE_TAG=v0.1.0
+# Images:
+#   ghcr.io/benofficialhu/audivo-backend:v0.1.0
+#   ghcr.io/benofficialhu/audivo-player:v0.1.0
+#   ghcr.io/benofficialhu/audivo-web:v0.1.0
+#
+# NPM → host WEB_PORT (default 8188). Open https://<your-domain>/setup
+###############################################################################
+
+services:
+  database:
+    container_name: audivo-database
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-audivo}
+      MYSQL_USER: ${DB_USERNAME:-audivo}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?set DB_ROOT_PASSWORD}
+      TZ: ${TZ:-Europe/Budapest}
+    volumes:
+      - audivo_mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    container_name: audivo-backend
+    image: ghcr.io/benofficialhu/audivo-backend:${IMAGE_TAG:-v0.1.0}
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_NAME: ${APP_NAME:-Audivo}
+      APP_URL: ${APP_URL:?set APP_URL}
+      APP_TIMEZONE: ${TZ:-Europe/Budapest}
+      LOG_CHANNEL: stderr
+      SESSION_DRIVER: file
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: "3306"
+      DB_DATABASE: ${DB_DATABASE:-audivo}
+      DB_USERNAME: ${DB_USERNAME:-audivo}
+      DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD}
+      PLAYER_SERVICE_URL: http://player:3080
+      PLAYER_PUBLIC_URL: ${PLAYER_PUBLIC_URL:-${APP_URL}/player}
+      LARAVEL_PUBLIC_URL: ${APP_URL}
+      BN_SETUP_TOKEN: ${BN_SETUP_TOKEN:?set BN_SETUP_TOKEN}
+      BN_INTERNAL_TOKEN: ${BN_INTERNAL_TOKEN:-}
+      TZ: ${TZ:-Europe/Budapest}
+      SECRETS_DIR: /secrets
+      PUBLIC_SHARE: /shared/public
+    volumes:
+      - audivo_laravel_storage:/var/www/html/storage/app
+      - audivo_secrets:/secrets
+      - audivo_public:/shared/public
+    healthcheck:
+      test: ["CMD", "php", "/var/www/html/docker/healthcheck.php"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 120s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  player:
+    container_name: audivo-player
+    image: ghcr.io/benofficialhu/audivo-player:${IMAGE_TAG:-v0.1.0}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PORT: "3080"
+      TZ: ${TZ:-Europe/Budapest}
+      DISPLAY: ":99"
+      DATA_DIR: /data/player
+      CHROMIUM_USER_DATA: /data/chromium
+      PERSIST_PATH: /data/player/player-state.json
+      BROWSER_HEADLESS: ${BROWSER_HEADLESS:-false}
+      BROWSER_CHANNEL: ${BROWSER_CHANNEL:-chromium}
+      ALSA_DEVICE: ${ALSA_DEVICE:-plughw:CARD=PCH,DEV=0}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PLAYER_PAGE_URL: http://127.0.0.1:3080/player.html
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-${APP_URL}}
+      LARAVEL_INTERNAL_URL: http://web
+      BN_INTERNAL_TOKEN: ${BN_INTERNAL_TOKEN:-}
+      LARAVEL_QUEUE_SOT: "true"
+      LARAVEL_QUEUE_FALLBACK: "false"
+      LARAVEL_PUBLIC_URL: ${APP_URL}
+      SECRETS_DIR: /secrets
+      PARTY_MAX_CONCURRENT: ${PARTY_MAX_CONCURRENT:-1}
+    volumes:
+      - audivo_player:/data/player
+      - audivo_chromium:/data/chromium
+      - audivo_secrets:/secrets:ro
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+    shm_size: "1gb"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    container_name: audivo-web
+    image: ghcr.io/benofficialhu/audivo-web:${IMAGE_TAG:-v0.1.0}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+      player:
+        condition: service_started
+    ports:
+      - "${WEB_PORT:-8188}:80"
+    volumes:
+      - audivo_public:/var/www/html/public:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/up"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  audivo_mariadb:
+  audivo_laravel_storage:
+  audivo_secrets:
+  audivo_public:
+  audivo_player:
+  audivo_chromium:

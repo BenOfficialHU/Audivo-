@@ -1,0 +1,190 @@
+# BNetwork Music – Laravel + Player + MariaDB
+# Target: ZimaOS / Portainer – does not modify other stacks.
+
+services:
+  database:
+    container_name: bnetwork-music-database
+    image: mariadb:11.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-bnetwork_music}
+      MYSQL_USER: ${DB_USERNAME:-bnmusic}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-bnmusic}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-changeme}
+      TZ: ${TZ:-Europe/Budapest}
+    volumes:
+      - ${DATA_ROOT:-./data}/mariadb:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  backend:
+    container_name: bnetwork-music-backend
+    build:
+      context: ./services/backend
+      dockerfile: Dockerfile
+    image: bnetwork-music-backend:dev
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_DEBUG: ${APP_DEBUG:-false}
+      APP_URL: ${APP_URL:-http://127.0.0.1:8188}
+      APP_TIMEZONE: ${TZ:-Europe/Budapest}
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-bnetwork_music}
+      DB_USERNAME: ${DB_USERNAME:-bnmusic}
+      DB_PASSWORD: ${DB_PASSWORD:-bnmusic}
+      PLAYER_SERVICE_URL: http://player:3080
+      PLAYER_PUBLIC_URL: ${PLAYER_PUBLIC_URL:-http://127.0.0.1:3080}
+      TZ: ${TZ:-Europe/Budapest}
+    volumes:
+      - ${DATA_ROOT:-./data}/laravel-storage:/var/www/html/storage/app
+    depends_on:
+      database:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  web:
+    container_name: bnetwork-music-web
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8188}:80"
+    volumes:
+      - ./services/backend/public:/var/www/html/public:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ${DATA_ROOT:-./data}/laravel-storage:/var/www/html/storage/app:ro
+    depends_on:
+      - backend
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  player:
+    container_name: bnetwork-music-player
+    build:
+      context: ./services/player
+      dockerfile: Dockerfile
+    image: bnetwork-music-player:phase0
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3080}:3080"
+    env_file:
+      - .env
+    environment:
+      PORT: 3080
+      TZ: ${TZ:-Europe/Budapest}
+      DATA_DIR: /data/player
+      CHROMIUM_USER_DATA: /data/chromium
+      PERSIST_PATH: /data/player/player-state.json
+      BROWSER_HEADLESS: ${BROWSER_HEADLESS:-false}
+      ALSA_DEVICE: ${ALSA_DEVICE:-plughw:CARD=PCH,DEV=0}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PLAYER_PAGE_URL: http://127.0.0.1:3080/player.html
+      YOUTUBE_API_KEY: ${YOUTUBE_API_KEY:-}
+      YOUTUBE_QUOTA_DAILY_LIMIT: ${YOUTUBE_QUOTA_DAILY_LIMIT:-10000}
+      YOUTUBE_API_TIMEOUT_MS: ${YOUTUBE_API_TIMEOUT_MS:-8000}
+      YOUTUBE_SEARCH_CACHE_TTL_MS: ${YOUTUBE_SEARCH_CACHE_TTL_MS:-3600000}
+      YOUTUBE_VIDEO_CACHE_TTL_MS: ${YOUTUBE_VIDEO_CACHE_TTL_MS:-21600000}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://127.0.0.1:3080}
+      # PHP-FPM is not HTTP — use nginx `web` on the Docker network
+      LARAVEL_INTERNAL_URL: ${LARAVEL_INTERNAL_URL:-http://web}
+      LARAVEL_PUBLIC_URL: ${LARAVEL_PUBLIC_URL:-${APP_URL:-http://127.0.0.1:8188}}
+      BN_INTERNAL_TOKEN: ${BN_INTERNAL_TOKEN:-}
+      LARAVEL_QUEUE_SOT: ${LARAVEL_QUEUE_SOT:-true}
+      LARAVEL_QUEUE_FALLBACK: ${LARAVEL_QUEUE_FALLBACK:-false}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+      SPOTIFY_MARKET: ${SPOTIFY_MARKET:-HU}
+      PREFERRED_PROVIDER: ${PREFERRED_PROVIDER:-youtube}
+      PARTY_MAX_CONCURRENT: ${PARTY_MAX_CONCURRENT:-1}
+    volumes:
+      - ${DATA_ROOT:-./data}/player:/data/player
+      - ${DATA_ROOT:-./data}/chromium:/data/chromium
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+    shm_size: "1gb"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # Optional AirPlay receiver (NAS). Start: docker compose --profile airplay up -d
+  # Host networking for mDNS; do not expose to the internet. Untested on Windows.
+  airplay:
+    profiles: ["airplay"]
+    container_name: bnetwork-music-airplay
+    image: mikebrady/shairport-sync:latest
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/Budapest}
+    volumes:
+      - ./docker/airplay/shairport-sync.conf:/etc/shairport-sync.conf:ro
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
+  # Optional Spotify Connect receiver scaffold (NAS). Start: docker compose --profile spotify up -d
+  # Search uses Spotify Web API (Client Credentials) in the player — this service is playback only.
+  # Untested without NAS audio validation; do not treat as production-ready.
+  spotify-connect:
+    profiles: ["spotify"]
+    container_name: bnetwork-music-spotify
+    image: ghcr.io/librespot-org/librespot:latest
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/Budapest}
+    command:
+      - --name
+      - ${SPOTIFY_CONNECT_NAME:-BNetwork – Konyha}
+      - --bitrate
+      - "160"
+      - --backend
+      - alsa
+      - --device
+      - ${ALSA_DEVICE:-default}
+      - --disable-audio-cache
+      - --enable-volume-normalisation
+    devices:
+      - /dev/snd:/dev/snd
+    group_add:
+      - audio
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"

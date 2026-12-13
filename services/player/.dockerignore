@@ -1,0 +1,26 @@
+# Secrets & local env
+.env
+.env.*
+.git
+.gitignore
+*.md
+
+# Dependencies & build (rebuilt in-image)
+node_modules
+dist
+coverage
+.nyc_output
+*.tsbuildinfo
+
+# Runtime data — Chromium profiles, cookies, queue/party state
+data
+**/chromium*
+**/*Cookies*
+playwright-report
+test-results
+.playwright
+
+# Logs / OS
+*.log
+.DS_Store
+Thumbs.db

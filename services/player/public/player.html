@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- YouTube rejects embeds with missing/stripped Referer (error 153 / sometimes 150). -->
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>BNetwork Music – YouTube Host (ne zárd be)</title>
+  <style>
+    html, body {
+      margin: 0;
+      background: #0b0b0b;
+      color: #eee;
+      font-family: system-ui, sans-serif;
+      height: 100%;
+    }
+    #player {
+      width: 100%;
+      height: 100%;
+    }
+    #status {
+      position: fixed;
+      left: 8px;
+      bottom: 8px;
+      font-size: 12px;
+      opacity: 0.7;
+      pointer-events: none;
+      max-width: 90%;
+    }
+  </style>
+</head>
+<body>
+  <div id="player"></div>
+  <div id="status">YouTube host – ne zárd be ezt az ablakot (lejátszás innen megy)</div>
+
+  <script>
+    (function () {
+      var tag = document.createElement("script");
+      tag.src = "https://www.youtube.com/iframe_api";
+      var first = document.getElementsByTagName("script")[0];
+      first.parentNode.insertBefore(tag, first);
+
+      var player = null;
+      var lastError = null;
+      var lastErrorCode = null;
+      var currentVideoId = null;
+      var loadWaiters = [];
+
+      function setStatus(text) {
+        var el = document.getElementById("status");
+        if (el) el.textContent = text;
+        console.log("[yt-host] " + text);
+      }
+
+      function settleLoaders(err) {
+        var list = loadWaiters.splice(0, loadWaiters.length);
+        list.forEach(function (w) {
+          if (err) w.reject(err);
+          else w.resolve();
+        });
+      }
+
+      function ensureIframeReferrer() {
+        try {
+          var iframe = document.querySelector("#player iframe");
+          if (iframe && !iframe.getAttribute("referrerpolicy")) {
+            iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+          }
+        } catch (_) {}
+      }
+
+      window.onYouTubeIframeAPIReady = function () {
+        player = new YT.Player("player", {
+          width: "1280",
+          height: "720",
+          host: "https://www.youtube.com",
+          playerVars: {
+            autoplay: 0,
+            controls: 1,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            enablejsapi: 1,
+            origin: window.location.origin,
+            widget_referrer: window.location.href
+          },
+          events: {
+            onReady: function () {
+              window.__ytHostReady = true;
+              ensureIframeReferrer();
+              setStatus("IFrame Player kész (" + window.location.origin + ")");
+            },
+            onStateChange: function (e) {
+              setStatus("Állapot: " + e.data + (currentVideoId ? " · " + currentVideoId : ""));
+              ensureIframeReferrer();
+              // Only CUED/PLAYING count as success — BUFFERING often precedes error 150.
+              if (e.data === YT.PlayerState.CUED || e.data === YT.PlayerState.PLAYING) {
+                lastError = null;
+                lastErrorCode = null;
+                settleLoaders(null);
+              }
+              if (e.data === YT.PlayerState.ENDED) {
+                setStatus("Végezett");
+              }
+            },
+            onError: function (e) {
+              // 2 invalid id, 5 HTML5, 100 not found, 101/150 embed forbidden, 153 missing referer
+              var map = {
+                2: "Érvénytelen videóazonosító",
+                5: "HTML5 lejátszási hiba",
+                100: "Videó nem található / privát",
+                101: "Beágyazás a tulajdonos által tiltva",
+                150: "Beágyazás a tulajdonos által tiltva",
+                153: "Hiányzó Referer – YouTube nem engedi a beágyazást"
+              };
+              lastErrorCode = e.data;
+              lastError = map[e.data] || ("YouTube hiba kód: " + e.data);
+              setStatus(lastError + " (" + e.data + ")");
+              console.error("[yt-host] error", e.data);
+              settleLoaders(new Error(lastError));
+            }
+          }
+        });
+      };
+
+      window.__ytHostReady = false;
+
+      window.__ytLoad = function (videoId) {
+        lastError = null;
+        lastErrorCode = null;
+        currentVideoId = videoId;
+        return new Promise(function (resolve, reject) {
+          if (!player || !player.loadVideoById) {
+            reject(new Error("player_not_ready"));
+            return;
+          }
+          var settled = false;
+          var timer = setTimeout(function () {
+            if (settled) return;
+            settled = true;
+            // Stuck at -1 without onError → treat as unavailable
+            var state = -1;
+            try { state = player.getPlayerState(); } catch (_) {}
+            if (state === -1 || state === YT.PlayerState.UNSTARTED) {
+              lastError = lastError || "A videó nem indítható (YouTube nem elérhető / blokkolva)";
+              reject(new Error(lastError));
+            } else {
+              resolve();
+            }
+          }, 10000);
+
+          loadWaiters.push({
+            resolve: function () {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              resolve();
+            },
+            reject: function (err) {
+              if (settled) return;
+              settled = true;
+              clearTimeout(timer);
+              reject(err);
+            }
+          });
+
+          try {
+            ensureIframeReferrer();
+            player.loadVideoById({ videoId: videoId, startSeconds: 0 });
+          } catch (err) {
+            if (!settled) {
+              settled = true;
+              clearTimeout(timer);
+              reject(err);
+            }
+          }
+        });
+      };
+
+      window.__ytPlay = function () {
+        if (player) player.playVideo();
+      };
+
+      window.__ytPause = function () {
+        if (player) player.pauseVideo();
+      };
+
+      window.__ytStop = function () {
+        if (player) player.stopVideo();
+      };
+
+      window.__ytSetVolume = function (n) {
+        if (player) player.setVolume(n);
+      };
+
+      window.__ytSetMuted = function (muted) {
+        if (!player) return;
+        if (muted) player.mute();
+        else player.unMute();
+      };
+
+      window.__ytSeekTo = function (sec) {
+        if (player) player.seekTo(sec, true);
+      };
+
+      window.__ytSnapshot = function () {
+        if (!player || typeof player.getPlayerState !== "function") {
+          return {
+            ready: false,
+            playerState: -1,
+            videoId: currentVideoId,
+            title: "Unknown",
+            currentTime: 0,
+            duration: 0,
+            volume: 0,
+            muted: false,
+            error: lastError,
+            errorCode: lastErrorCode
+          };
+        }
+        var data = {};
+        try {
+          data = player.getVideoData ? player.getVideoData() : {};
+        } catch (_) {}
+        return {
+          ready: true,
+          playerState: player.getPlayerState(),
+          videoId: (data && data.video_id) || currentVideoId,
+          title: (data && data.title) || "Unknown",
+          currentTime: player.getCurrentTime ? player.getCurrentTime() : 0,
+          duration: player.getDuration ? player.getDuration() : 0,
+          volume: player.getVolume ? player.getVolume() : 0,
+          muted: player.isMuted ? player.isMuted() : false,
+          error: lastError,
+          errorCode: lastErrorCode
+        };
+      };
+    })();
+  </script>
+</body>
+</html>

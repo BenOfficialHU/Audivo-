@@ -1,0 +1,22 @@
+# Runtime: __ALSA_DEVICE__ is replaced by entrypoint.sh
+
+load-module module-device-restore
+load-module module-stream-restore
+load-module module-card-restore
+load-module module-augment-properties
+load-module module-switch-on-port-available
+
+.ifexists module-udev-detect.so
+load-module module-udev-detect tsched=0
+.else
+load-module module-detect tsched=0
+.endif
+
+# Explicit ALSA sink for the NAS JACK output
+load-module module-alsa-sink device=__ALSA_DEVICE__ sink_name=bn_out tsched=0
+set-default-sink bn_out
+
+load-module module-native-protocol-unix auth-anonymous=1 socket=/tmp/pulse/native
+load-module module-always-sink
+load-module module-intended-roles
+load-module module-suspend-on-idle

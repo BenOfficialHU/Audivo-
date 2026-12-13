@@ -1,0 +1,85 @@
+﻿<!DOCTYPE html>
+<html lang="hu" data-theme="garden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>BNetwork Music – Party</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/full.min.css" />
+  <style>
+    [data-theme="garden"] {
+      color-scheme: light;
+      --p: 54.7% 0.062 155.3;
+      --pc: 98% 0.01 155;
+      --b1: 92.95% 0.002 17.2;
+      --b2: 86.45% 0.002 17.2;
+      --b3: 79.94% 0.002 17.2;
+      --bc: 16.96% 0.002 17.3;
+    }
+  </style>
+</head>
+<body class="bg-base-100 text-base-content min-h-dvh pb-28">
+  <div class="max-w-lg mx-auto px-4 py-5">
+    <p class="text-xs font-semibold uppercase tracking-widest text-primary mb-1">BNetwork Music</p>
+    <h1 id="party-name" class="text-2xl font-bold mb-1">Party</h1>
+    <p id="party-meta" class="text-sm opacity-70 mb-4"></p>
+
+    <section id="join-panel" class="card bg-base-200 shadow-sm mb-4">
+      <div class="card-body gap-3">
+        <h2 class="card-title text-base">Csatlakozás</h2>
+        <form id="join-form" class="space-y-2">
+          <input id="display-name" class="input input-bordered w-full" placeholder="Megjelenítési név" required maxlength="32" />
+          <input id="pin" class="input input-bordered w-full" placeholder="PIN (ha van)" inputmode="numeric" />
+          <button class="btn btn-primary w-full">Csatlakozom</button>
+        </form>
+        <p id="join-error" class="text-error text-sm hidden"></p>
+      </div>
+    </section>
+
+    <section id="guest-panel" class="hidden space-y-4">
+      <div class="alert alert-info text-sm">
+        <i class="fa-solid fa-info-circle"></i>
+        <span>A zene a <strong>központi hangszórón</strong> szól – a telefon csak vezérlő / kérés. Csatlakozás után keress rá egy számra.</span>
+      </div>
+
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body gap-2">
+          <h2 class="card-title text-base">Zenekérés</h2>
+          <p class="text-xs opacity-60 -mt-1">Koppints a sorra vagy a + gombra – a szám a közös várólistára kerül.</p>
+          <div id="search-root"></div>
+        </div>
+      </div>
+
+      <div class="card bg-base-200 shadow-sm">
+        <div class="card-body gap-2">
+          <h2 class="card-title text-base">Közös várólista</h2>
+          <ul id="queue-list" class="space-y-2 text-sm"></ul>
+        </div>
+      </div>
+
+      <div class="card bg-base-200 shadow-sm" id="pending-wrap">
+        <div class="card-body gap-2">
+          <h2 class="card-title text-base">Jóváhagyásra vár</h2>
+          <ul id="pending-list" class="space-y-2 text-sm"></ul>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="btm-nav btm-nav-lg bg-base-200 border-t border-base-300 h-auto min-h-16 py-2 px-3 justify-start gap-3" id="guest-now-bar" aria-live="polite">
+    <img id="now-art" class="w-11 h-11 rounded-box object-cover bg-base-300 hidden shrink-0" alt="" />
+    <div class="min-w-0 flex-1 text-left normal-case">
+      <p class="text-[10px] uppercase tracking-wider opacity-50">Most szól (központi)</p>
+      <p id="now-title" class="font-medium truncate text-sm">—</p>
+      <p id="now-sub" class="text-xs opacity-60 truncate"></p>
+      <p id="now-status" class="text-xs opacity-50"></p>
+    </div>
+  </div>
+
+  <script src="/bn-toast.js"></script>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/search.js"></script>
+  <script src="/party-guest.js"></script>
+</body>
+</html>
+

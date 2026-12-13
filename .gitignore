@@ -1,0 +1,64 @@
+# Environment & secrets (never commit real values)
+.env
+.env.*
+!.env.example
+!**/.env.example
+*.pem
+auth.json
+secrets/
+**/bn_internal_token
+**/app.key
+
+# Duplicate source logos at repo root (canonical copies under brand/source/)
+/Audivo*.png
+
+
+# Laravel
+services/backend/vendor/
+services/backend/node_modules/
+services/backend/database/*.sqlite
+services/backend/database/*.sqlite-*
+services/backend/storage/*.key
+services/backend/storage/logs/*.log
+services/backend/storage/framework/cache/data/*
+services/backend/storage/framework/sessions/*
+services/backend/storage/framework/views/*.php
+services/backend/public/hot
+services/backend/public/storage
+services/backend/.phpunit.result.cache
+services/backend/.phpunit.cache/
+
+# Player runtime / browser sessions (cookies, profiles, queue state)
+services/player/node_modules/
+services/player/dist/
+services/player/data/
+services/player/.playwright/
+services/player/test-results/
+services/player/playwright-report/
+
+# Root / shared runtime data (NAS bind mounts, local Docker)
+data/
+logs/
+*.log
+composer.phar
+
+# Dependencies (anywhere)
+node_modules/
+vendor/
+
+# Build
+dist/
+build/
+public/build/
+*.tsbuildinfo
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Test / coverage
+coverage/
+.nyc_output/

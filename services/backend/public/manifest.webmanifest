@@ -1,0 +1,30 @@
+{
+  "name": "Audivo",
+  "short_name": "Audivo",
+  "description": "Your server. Everyone's music.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101714",
+  "theme_color": "#101714",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

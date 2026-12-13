@@ -1,0 +1,166 @@
+/**
+ * Audivo design tokens + daisyUI themes (audivo-dark / audivo-light).
+ * Colors are daisyUI 4 OKLCH channel triplets (used as oklch(var(--p) / a)).
+ */
+
+:root {
+  --audivo-radius-btn: 8px;
+  --audivo-radius-card: 12px;
+  --audivo-radius-modal: 16px;
+  --audivo-space: 8px;
+  --rounded-box: var(--audivo-radius-card);
+  --rounded-btn: var(--audivo-radius-btn);
+  --rounded-badge: 8px;
+}
+
+[data-theme="audivo-dark"] {
+  color-scheme: dark;
+  --audivo-bg: #101714;
+  --audivo-chrome: #141e1a;
+  --audivo-card: #1b2923;
+  --audivo-input: #22312a;
+  --audivo-hover: #2b3d33;
+  --audivo-border: #35483d;
+  --audivo-primary: #a0c78c;
+  --audivo-active-bg: #22382c;
+  --audivo-active-fg: #c9f3a4;
+  --audivo-text: #f4f6f1;
+  --audivo-muted: #abbab0;
+
+  --p: 78.640% 0.0909 135.313;
+  --pc: 19.623% 0.0121 167.191;
+  --s: 31.808% 0.0354 159.700;
+  --sc: 91.567% 0.1118 131.086;
+  --a: 91.567% 0.1118 131.086;
+  --ac: 19.623% 0.0121 167.191;
+  --n: 26.593% 0.0222 166.434;
+  --nc: 97.025% 0.0068 124.333;
+  --b1: 19.623% 0.0121 167.191;
+  --b2: 22.377% 0.0164 168.380;
+  --b3: 26.593% 0.0222 166.434;
+  --bc: 97.025% 0.0068 124.333;
+  --in: 70% 0.08 230;
+  --inc: 20% 0.02 230;
+  --su: 65% 0.1 145;
+  --suc: 20% 0.02 145;
+  --wa: 80% 0.1 85;
+  --wac: 25% 0.04 85;
+  --er: 60% 0.15 25;
+  --erc: 98% 0.01 25;
+}
+
+[data-theme="audivo-light"] {
+  color-scheme: light;
+  --audivo-bg: #eef2ec;
+  --audivo-chrome: #e4ebe2;
+  --audivo-card: #ffffff;
+  --audivo-input: #f4f6f1;
+  --audivo-hover: #dde8d9;
+  --audivo-border: #d0dcd0;
+  --audivo-primary: #446c37;
+  --audivo-active-bg: #d9ead2;
+  --audivo-active-fg: #19342b;
+  --audivo-text: #19342b;
+  --audivo-muted: #53665b;
+
+  --p: 48.771% 0.0921 138.432;
+  --pc: 100.001% 0.0001 312.709;
+  --s: 91.788% 0.0367 136.478;
+  --sc: 30.030% 0.0373 170.138;
+  --a: 91.788% 0.0367 136.478;
+  --ac: 30.030% 0.0373 170.138;
+  --n: 93.226% 0.0140 138.773;
+  --nc: 30.030% 0.0373 170.138;
+  --b1: 95.645% 0.0089 134.916;
+  --b2: 93.226% 0.0140 138.773;
+  --b3: 100.001% 0.0001 312.709;
+  --bc: 30.030% 0.0373 170.138;
+  --in: 55% 0.1 230;
+  --inc: 98% 0.01 230;
+  --su: 48.771% 0.0921 138.432;
+  --suc: 100.001% 0.0001 312.709;
+  --wa: 75% 0.12 85;
+  --wac: 25% 0.04 85;
+  --er: 55% 0.16 25;
+  --erc: 98% 0.01 25;
+}
+
+/* Typography */
+html {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Surfaces: prefer tonal layers over heavy shadows */
+.card,
+.modal-box,
+.dropdown-content,
+.menu {
+  box-shadow: none !important;
+}
+
+.card {
+  border-radius: var(--audivo-radius-card);
+  border: 1px solid oklch(var(--bc) / 0.08);
+  background-color: var(--audivo-card);
+}
+
+.btn,
+.input,
+.select,
+.textarea,
+.toggle {
+  border-radius: var(--audivo-radius-btn);
+}
+
+.modal-box {
+  border-radius: var(--audivo-radius-modal);
+  background-color: var(--audivo-card);
+  border: 1px solid var(--audivo-border);
+}
+
+.input,
+.select,
+.textarea {
+  background-color: var(--audivo-input);
+  border-color: var(--audivo-border);
+}
+
+.btn-ghost:hover,
+.bn-nav-link:hover,
+.menu li > *:hover {
+  background-color: var(--audivo-hover);
+}
+
+.bn-nav-link.active,
+.bn-nav-link[aria-current="page"] {
+  background-color: var(--audivo-active-bg);
+  color: var(--audivo-active-fg);
+}
+
+.text-muted,
+.opacity-60.audivo-muted {
+  color: var(--audivo-muted);
+}
+
+.bn-logo-img {
+  height: 1.75rem;
+  width: auto;
+  display: block;
+}
+
+.bn-brand-mark {
+  height: 1.75rem;
+  width: 1.75rem;
+  object-fit: contain;
+}
+
+.audivo-credit {
+  font-size: 0.75rem;
+  color: var(--audivo-muted);
+}
+
+.audivo-credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

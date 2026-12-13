@@ -1,0 +1,101 @@
+:root {
+  --bn-bg: #0e1116;
+  --bn-accent: #3d9cfd;
+  --bn-surface: #171b22;
+}
+
+body {
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(61, 156, 253, 0.18), transparent 55%),
+    radial-gradient(900px 500px at 100% 0%, rgba(20, 184, 166, 0.12), transparent 50%),
+    var(--bn-bg);
+  padding-bottom: 7.5rem;
+}
+
+.bn-panel {
+  background: color-mix(in srgb, var(--bn-surface) 92%, transparent);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(8px);
+}
+
+.bn-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  max-width: 72rem;
+  margin: 0 auto;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.bn-sidebar { display: none; }
+.bn-bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: space-around;
+  gap: 0.25rem;
+  padding: 0.4rem 0.5rem calc(0.4rem + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bn-surface) 95%, transparent);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 4.25rem;
+}
+
+.bn-bottom-nav a,
+.bn-side-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 0.7rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.75rem;
+  opacity: 0.75;
+}
+.bn-bottom-nav a.active,
+.bn-side-nav a.active {
+  opacity: 1;
+  background: rgba(61, 156, 253, 0.15);
+  color: #7ec2ff;
+}
+
+.bn-player-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: color-mix(in srgb, #12161d 94%, transparent);
+  backdrop-filter: blur(10px);
+  padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom));
+}
+
+.bn-player-bar.expanded { padding-bottom: 1rem; }
+
+.bn-queue-item[draggable="true"] { cursor: grab; }
+.bn-queue-item.dragging { opacity: 0.5; }
+
+@media (min-width: 900px) {
+  body { padding-bottom: 6rem; }
+  .bn-layout {
+    grid-template-columns: 14rem 1fr;
+    padding: 1.25rem;
+  }
+  .bn-sidebar {
+    display: block;
+    border-radius: 1rem;
+    position: sticky;
+    top: 1rem;
+    height: fit-content;
+  }
+  .bn-bottom-nav { display: none; }
+  .bn-side-nav a {
+    flex-direction: row;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    justify-content: flex-start;
+  }
+}

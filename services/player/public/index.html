@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="hu" data-theme="garden">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="BNetwork Music" />
+  <title>BNetwork Music</title>
+  <script src="/fa-loader.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/daisyui@4.12.24/dist/full.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>tailwind.config = { daisyui: { themes: ["garden"] } };</script>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body class="bg-base-100 text-base-content">
+  <div class="bn-layout">
+    <aside class="bn-sidebar bn-panel">
+      <div class="px-4 pt-5 pb-3">
+        <p class="text-xs uppercase tracking-[0.2em] text-sky-400/80">BNetwork</p>
+        <p class="text-lg font-semibold">Music</p>
+      </div>
+      <nav class="bn-side-nav flex flex-col gap-1 px-2" data-nav></nav>
+    </aside>
+
+    <main class="bn-main">
+      <header class="bn-topbar flex items-center justify-between gap-2 mb-4">
+        <h1 id="page-title" class="text-2xl font-semibold tracking-tight">Kezdőlap</h1>
+        <div class="flex flex-wrap gap-1 text-xs">
+          <span id="badge-ready" class="badge badge-ghost">Player: …</span>
+          <span id="badge-status" class="badge badge-ghost">…</span>
+          <span id="badge-ws" class="badge badge-ghost">WS: …</span>
+          <span id="badge-search" class="badge badge-ghost">Kereső: …</span>
+        </div>
+      </header>
+
+      <section id="view-home" class="bn-view bn-panel rounded-2xl p-5" hidden>
+        <h2 class="text-lg font-medium mb-2">Üdv a BNetwork Music-ben</h2>
+        <p class="opacity-70 text-sm max-w-xl mb-4">
+          Központi lejátszás a szerveren. Keresés, várólista és Party mód – a telefon csak vezérlő.
+        </p>
+        <div class="flex flex-wrap gap-2">
+          <a href="#/search" class="btn btn-primary btn-sm">Zenekeresés</a>
+          <a href="#/party" class="btn btn-ghost btn-sm">Party</a>
+          <a href="#/queue" class="btn btn-ghost btn-sm">Várólista</a>
+        </div>
+      </section>
+
+      <section id="view-search" class="bn-view bn-panel rounded-2xl p-5" hidden>
+        <h2 class="text-lg font-medium mb-3">Keresés</h2>
+        <div id="search-root"></div>
+      </section>
+
+      <section id="view-queue" class="bn-view bn-panel rounded-2xl p-5" hidden>
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div>
+            <h2 class="text-lg font-medium">Várólista</h2>
+            <p id="queue-total" class="text-xs opacity-60"></p>
+          </div>
+          <button id="btn-clear" type="button" class="btn btn-xs btn-ghost">Ürítés</button>
+        </div>
+        <div id="queue-root"></div>
+      </section>
+
+      <section id="view-party" class="bn-view bn-panel rounded-2xl p-5" hidden>
+        <div id="party-host-root"></div>
+      </section>
+
+      <section id="view-settings" class="bn-view bn-panel rounded-2xl p-5" hidden>
+        <h2 class="text-lg font-medium mb-3">Beállítások</h2>
+        <label class="form-control w-full max-w-md">
+          <span class="label-text mb-1">Nyilvános alap URL (QR / meghívó)</span>
+          <input id="base-url-input" type="url" class="input input-bordered" placeholder="https://music.bnetwork.hu" />
+        </label>
+        <button id="btn-save-base-url" type="button" class="btn btn-primary btn-sm mt-3">Mentés</button>
+        <p class="text-xs opacity-60 mt-2">Példa LAN: http://192.168.88.238:3080</p>
+      </section>
+    </main>
+  </div>
+
+  <nav class="bn-bottom-nav" data-nav></nav>
+
+  <div id="player-bar-root"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/search.js"></script>
+  <script src="/player-bar.js"></script>
+  <script src="/queue-view.js"></script>
+  <script src="/party-host.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

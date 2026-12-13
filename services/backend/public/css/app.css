@@ -1,0 +1,702 @@
+﻿:root {
+  --bn-sidebar: 15.5rem;
+  --bn-sidebar-collapsed: 4.5rem;
+  --bn-right: 20rem;
+  --bn-player-h: 5.25rem; /* title + transport (seek hidden on phone) */
+  --bn-mobile-nav-h: 3.75rem;
+  --bn-chrome-bottom: calc(var(--bn-player-h) + env(safe-area-inset-bottom));
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  height: 100%;
+}
+
+/*
+ * App chrome (matches layout plan):
+ *   [ sidebar | header+content | Most szól ]
+ *   [           full-width player          ]
+ * Player is in document flow — never overlays sidebar/Admin.
+ */
+/* Layout chrome only — colors come from daisyUI theme (garden) */
+body.bn-body {
+  margin: 0;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.bn-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "main";
+  grid-auto-rows: 0;
+  overflow: hidden;
+}
+
+.bn-sidebar {
+  display: none;
+  flex-direction: column;
+  gap: 0;
+  padding: 1rem 0.75rem 0.75rem;
+  border-right: 1px solid oklch(var(--bc) / 0.1);
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  z-index: 20;
+}
+
+.bn-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Mobile drawer: stops above mobile nav + player */
+.bn-shell.sidebar-open .bn-sidebar {
+  display: flex;
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: calc(var(--bn-mobile-nav-h) + var(--bn-chrome-bottom));
+  width: min(var(--bn-sidebar), 85vw);
+  z-index: 70;
+  overflow: hidden;
+  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.35);
+}
+
+.bn-shell.sidebar-open::before {
+  content: "";
+  position: fixed;
+  inset: 0 0 calc(var(--bn-mobile-nav-h) + var(--bn-chrome-bottom)) 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 65;
+}
+
+.bn-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-shrink: 0;
+}
+.bn-logo {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.bn-logo span {
+  color: oklch(var(--p));
+}
+
+.bn-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+.bn-nav-label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  opacity: 0.5;
+  margin: 0.75rem 0.5rem 0.25rem;
+}
+.bn-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.75rem;
+  opacity: 0.85;
+  font-size: 0.92rem;
+  transition: background 0.15s ease, opacity 0.15s ease, color 0.15s ease;
+  min-width: 0;
+}
+.bn-nav-link:hover {
+  opacity: 1;
+  background: color-mix(in oklab, oklch(var(--p)) 10%, transparent);
+}
+.bn-nav-link.active {
+  opacity: 1;
+  background: color-mix(in oklab, oklch(var(--p)) 16%, transparent);
+  color: oklch(var(--p));
+}
+.bn-nav-link i {
+  width: 1.15rem;
+  text-align: center;
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+.bn-nav-link span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bn-sidebar-playlists {
+  min-height: 0;
+  flex: 0 0 auto;
+}
+
+.bn-sidebar-user {
+  flex-shrink: 0;
+  margin-top: 0.35rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid oklch(var(--bc) / 0.1);
+}
+
+.bn-sidebar-user .bn-nav-link {
+  background: oklch(var(--b3) / 0.55);
+  border: 1px solid oklch(var(--bc) / 0.1);
+}
+
+.bn-main-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  grid-area: main;
+}
+
+.bn-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  flex-shrink: 0;
+  z-index: 30;
+  backdrop-filter: blur(10px);
+  min-width: 0;
+}
+
+.bn-content {
+  padding: 1rem 1.25rem 1.5rem;
+  width: 100%;
+  max-width: 90rem;
+  margin: 0 auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Right "Most szól" column / drawer */
+.bn-right-panel {
+  display: none;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  border-left: 1px solid oklch(var(--bc) / 0.1);
+  z-index: 15;
+}
+.bn-right-panel[hidden] {
+  display: none !important;
+}
+.bn-right-panel-inner {
+  padding: 1rem;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.bn-right-art {
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  object-fit: cover;
+  background:
+    radial-gradient(circle at 50% 50%, oklch(var(--p) / 0.25), transparent 55%),
+    oklch(var(--b3));
+  margin-bottom: 0.85rem;
+}
+.bn-right-art.is-empty {
+  display: grid;
+  place-items: center;
+}
+.bn-right-art.is-empty i {
+  font-size: 2.5rem;
+  opacity: 0.35;
+}
+
+/* Mobile bottom nav */
+.bn-mobile-nav {
+  flex-shrink: 0;
+  display: flex;
+  justify-content: space-around;
+  padding: 0.35rem 0.25rem;
+  height: var(--bn-mobile-nav-h);
+  z-index: 40;
+}
+.bn-mobile-nav a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  font-size: 0.65rem;
+  opacity: 0.7;
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.65rem;
+}
+.bn-mobile-nav a.active {
+  opacity: 1;
+  background: color-mix(in oklab, oklch(var(--p)) 15%, transparent);
+}
+.bn-mobile-nav i {
+  font-size: 1.1rem;
+}
+
+/* Player footer — always visible under content (and under mobile nav) */
+.bn-player-bar {
+  flex-shrink: 0;
+  position: relative;
+  z-index: 50;
+  width: 100%;
+  height: var(--bn-chrome-bottom);
+  padding: 0.35rem 0.65rem calc(0.35rem + env(safe-area-inset-bottom));
+  backdrop-filter: blur(12px);
+  overflow: visible; /* tooltips */
+}
+
+/* Must come AFTER base .bn-player-bar so fixed wins over position:relative */
+@media (max-width: 1023px) {
+  .bn-shell {
+    /* Reserve space: fixed chrome is out of document flow */
+    padding-bottom: calc(var(--bn-mobile-nav-h) + var(--bn-chrome-bottom));
+  }
+  .bn-mobile-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--bn-chrome-bottom);
+    z-index: 45;
+  }
+  .bn-player-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 50;
+  }
+}
+.bn-player-inner {
+  display: grid;
+  /* Mobile default: title | extras, then full-width transport */
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "left right"
+    "center center";
+  gap: 0.25rem 0.65rem;
+  align-items: center;
+  max-width: 96rem;
+  margin: 0 auto;
+  height: 100%;
+  min-width: 0;
+}
+.bn-player-left {
+  grid-area: left;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+.bn-player-art {
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.45rem;
+  object-fit: cover;
+  background: oklch(var(--b3));
+  flex-shrink: 0;
+}
+.bn-player-center {
+  grid-area: center;
+  display: block;
+  min-width: 0;
+}
+.bn-player-center > .flex {
+  justify-content: center;
+}
+/* Phones: keep play/prev/next visible; seek only from md */
+.bn-player-seek {
+  display: none;
+}
+@media (min-width: 768px) {
+  .bn-player-seek {
+    display: flex;
+  }
+}
+.bn-player-right {
+  grid-area: right;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+}
+/* Idle: dim extras, but keep play enabled so user can start/resume */
+.bn-player-bar.is-idle .bn-player-right [data-act],
+.bn-player-bar.is-idle #pb-fav,
+.bn-player-bar.is-idle #pb-vol {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.bn-player-bar.is-idle .bn-player-center [data-act="shuffle"],
+.bn-player-bar.is-idle .bn-player-center [data-act="prev"],
+.bn-player-bar.is-idle .bn-player-center [data-act="next"],
+.bn-player-bar.is-idle .bn-player-center [data-act="repeat"] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.bn-player-bar.is-idle .bn-provider-badge {
+  display: none !important;
+}
+.bn-player-bar.is-error #pb-sub {
+  color: #f87171;
+  opacity: 1;
+}
+.bn-heart-off {
+  opacity: 0.45;
+}
+
+.bn-card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 1.1rem;
+}
+@media (min-width: 1280px) {
+  .bn-card-grid {
+    grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  }
+}
+.bn-track-card {
+  background: oklch(var(--b2));
+  border: 1px solid oklch(var(--bc) / 0.1);
+  border-radius: 1rem;
+  padding: 0.75rem;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  position: relative;
+}
+.bn-track-card:hover {
+  border-color: oklch(var(--p) / 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px oklch(var(--bc) / 0.08);
+}
+.bn-track-card img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: 0.65rem;
+  background: oklch(var(--b3));
+  display: block;
+}
+.bn-track-card .title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-top: 0.65rem;
+}
+.bn-track-card .sub {
+  font-size: 0.75rem;
+  opacity: 0.6;
+}
+
+.bn-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.bn-empty {
+  border-radius: 1rem;
+  border: 1px dashed oklch(var(--bc) / 0.2);
+  padding: 1.25rem;
+  font-size: 0.875rem;
+  opacity: 0.75;
+}
+
+.bn-search-page .bn-results,
+.bn-queue-page {
+  min-width: 0;
+}
+
+.bn-search-page .bn-result {
+  min-width: 0;
+}
+
+/* Desktop: sidebar + main */
+@media (min-width: 1024px) {
+  :root {
+    --bn-player-h: 6.25rem;
+    --bn-chrome-bottom: calc(var(--bn-player-h) + env(safe-area-inset-bottom));
+  }
+
+  .bn-shell {
+    grid-template-columns: var(--bn-sidebar) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    grid-auto-rows: 0;
+    grid-template-areas: "side main";
+  }
+
+  .bn-shell.collapsed {
+    grid-template-columns: var(--bn-sidebar-collapsed) minmax(0, 1fr);
+  }
+
+  .bn-shell.collapsed .bn-nav-link span,
+  .bn-shell.collapsed .bn-logo,
+  .bn-shell.collapsed .bn-nav-label,
+  .bn-shell.collapsed .bn-sidebar-playlists,
+  .bn-shell.collapsed .bn-sidebar-user span {
+    display: none;
+  }
+
+  .bn-sidebar {
+    display: flex;
+    position: relative;
+    height: 100%;
+    max-height: 100%;
+    grid-area: side;
+    overflow: hidden;
+  }
+
+  .bn-shell.sidebar-open .bn-sidebar {
+    position: relative;
+    top: auto;
+    left: auto;
+    bottom: auto;
+    width: auto;
+    box-shadow: none;
+  }
+
+  .bn-shell.sidebar-open::before {
+    display: none;
+  }
+
+  .bn-main-col {
+    grid-area: main;
+  }
+
+  .bn-mobile-nav {
+    display: none;
+  }
+
+  .bn-player-art {
+    width: 3rem;
+    height: 3rem;
+    border-radius: 0.55rem;
+  }
+  .bn-player-inner {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr) auto;
+    grid-template-areas: "left center right";
+    gap: 0.75rem;
+  }
+  .bn-player-center {
+    display: block;
+  }
+
+  /* < XL: Most szól as drawer above player */
+  .bn-shell.with-right .bn-right-panel:not([hidden]) {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: var(--bn-chrome-bottom);
+    width: min(var(--bn-right), 92vw);
+    z-index: 68;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+    grid-area: unset;
+  }
+}
+
+/* Wide desktop: 3 distinct columns + player underneath (wireframe) */
+@media (min-width: 1280px) {
+  .bn-shell.with-right {
+    grid-template-columns: var(--bn-sidebar) minmax(0, 1fr) var(--bn-right);
+    grid-template-areas: "side main right";
+  }
+
+  .bn-shell.collapsed.with-right {
+    grid-template-columns: var(--bn-sidebar-collapsed) minmax(0, 1fr) var(--bn-right);
+  }
+
+  .bn-shell.with-right .bn-right-panel:not([hidden]) {
+    display: flex;
+    position: relative;
+    top: auto;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: 100%;
+    max-height: 100%;
+    box-shadow: none;
+    grid-area: right;
+    z-index: 15;
+  }
+}
+
+/* Phone: drawer clears mobile nav + player */
+@media (max-width: 1023px) {
+  .bn-shell.with-right .bn-right-panel:not([hidden]) {
+    display: flex;
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: calc(var(--bn-mobile-nav-h) + var(--bn-chrome-bottom));
+    width: min(20rem, 92vw);
+    z-index: 68;
+    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.35);
+  }
+}
+
+i.fa-solid,
+i.fa-regular,
+i.fa-brands {
+  display: inline-block;
+  line-height: 1;
+  min-width: 0.85em;
+}
+
+.dropdown-content {
+  z-index: 80 !important;
+}
+
+/* Tooltips above the fixed-height player chrome */
+.bn-player-bar .tooltip:before,
+.bn-player-bar .tooltip:after {
+  z-index: 60;
+}
+.bn-topbar .tooltip:before,
+.bn-topbar .tooltip:after {
+  z-index: 40;
+}
+
+/* Toasts: below sticky topbar — daisyUI .toast was clipping into the header search */
+.bn-toast-host {
+  position: fixed;
+  top: calc(4.25rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  width: min(calc(100vw - 1.5rem), 22rem);
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  .bn-toast-host {
+    left: auto;
+    right: 1rem;
+    transform: none;
+    width: min(22rem, calc(100vw - 2rem));
+  }
+}
+/* When right “Most szól” panel is open on xl, keep toast clear of it */
+@media (min-width: 1280px) {
+  body:has(#bn-right-panel:not([hidden])) .bn-toast-host {
+    right: calc(var(--bn-right) + 1rem);
+  }
+}
+.bn-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  padding: 0.7rem 0.75rem;
+  border-radius: 0.75rem;
+  border: 1px solid oklch(var(--bc) / 0.12);
+  background: oklch(var(--b1));
+  color: oklch(var(--bc));
+  box-shadow: 0 10px 28px oklch(var(--bc) / 0.14);
+  opacity: 1;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+.bn-toast.is-leaving {
+  opacity: 0;
+  transform: translateY(-0.35rem);
+}
+.bn-toast__icon {
+  margin-top: 0.1rem;
+  flex-shrink: 0;
+}
+.bn-toast__body {
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.bn-toast__title {
+  font-weight: 600;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  margin-bottom: 0.1rem;
+}
+.bn-toast__msg {
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  word-break: break-word;
+}
+.bn-toast__close {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  opacity: 0.55;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+}
+.bn-toast__close:hover {
+  opacity: 1;
+  background: oklch(var(--bc) / 0.08);
+}
+.bn-toast--success {
+  border-color: oklch(var(--su) / 0.35);
+  background: oklch(var(--su) / 0.14);
+}
+.bn-toast--success .bn-toast__icon {
+  color: oklch(var(--su));
+}
+.bn-toast--error {
+  border-color: oklch(var(--er) / 0.35);
+  background: oklch(var(--er) / 0.12);
+}
+.bn-toast--error .bn-toast__icon {
+  color: oklch(var(--er));
+}
+.bn-toast--warning {
+  border-color: oklch(var(--wa) / 0.4);
+  background: oklch(var(--wa) / 0.16);
+}
+.bn-toast--warning .bn-toast__icon {
+  color: oklch(var(--wa));
+}
+.bn-toast--info {
+  border-color: oklch(var(--in) / 0.35);
+  background: oklch(var(--in) / 0.12);
+}
+.bn-toast--info .bn-toast__icon {
+  color: oklch(var(--in));
+}
+
